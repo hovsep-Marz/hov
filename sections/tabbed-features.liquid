@@ -1,0 +1,329 @@
+{% comment %}
+  Tabbed Features Section with Background Images per Tab
+  © 2025 - Custom Section for heliosfilter.com
+{% endcomment %}
+
+<style>
+  #shopify-section-{{ section.id }} {
+    padding: {{ section.settings.padding_top }}px 0 {{ section.settings.padding_bottom }}px;
+    background-color: {{ section.settings.background_color }};
+    --leader-color: {{ section.settings.leader_line_color }};
+    --leader-width: {{ section.settings.leader_line_width }}px;
+    --max-width: {{ section.settings.max_width }}px;
+
+    /* NEW: font-size controls (em) */
+    --title-em: {{ section.settings.title_font_em }};
+    --desc-em:  {{ section.settings.desc_font_em }};
+  }
+
+  .tabbed-features { max-width: var(--max-width, 1000px); margin: 0 auto; padding: 0 20px; }
+
+  /* Header */
+  .tabbed-features__header { text-align: center; margin-bottom: 30px; }
+  .tabbed-features__badge { display: inline-block; padding: 8px 16px; background:#f0f0f0; border-radius:24px; font-size:12px; font-weight:500; letter-spacing:.5px; text-transform:uppercase; margin-bottom:0; color:#666; }
+  .tabbed-features__heading { font-size: clamp(28px, 4vw, 48px); font-weight: 600; margin-bottom: 16px; color: {{ section.settings.heading_color }}; line-height: 1.2; margin-top: 15px; }
+  .tabbed-features__intro { font-size: 18px; color: #666; max-width: 600px; margin: 0 auto; line-height: 1.6; }
+
+  /* Tabs */
+  .tabbed-features__tabs { display:flex; justify-content:center; gap:8px; margin-bottom:60px; flex-wrap:wrap; }
+  .tabbed-features__tab { padding:12px 24px; background:transparent; border:2px solid #e0e0e0; border-radius:30px; font-size:14px; font-weight:500; color:#333; cursor:pointer; transition:all .3s ease; position:relative; overflow:hidden; }
+  .tabbed-features__tab:hover { border-color:#999; }
+  .tabbed-features__tab[aria-selected="true"] { background:#1a1a1a; color:#fff; border-color:#1a1a1a; }
+  .tabbed-features__tab:focus-visible { outline:2px solid #0066cc; outline-offset:2px; }
+
+  /* Panels */
+  .tabbed-features__panels { position:relative; min-height:400px; }
+  .tabbed-features__panel {
+    position:absolute; inset:0 0 auto 0; width:100%;
+    opacity:0; visibility:hidden; transition:opacity .4s ease, visibility .4s ease;
+    background-image: var(--tab-bg);
+    background-size:cover; background-position:center; border-radius:16px; overflow:hidden; min-height:620px;
+  }
+  .tabbed-features__panel[aria-hidden="false"] { position:relative; opacity:1; visibility:visible; }
+
+  .tabbed-features__panel-content {
+    position:relative; display:grid; grid-template-columns:1fr; gap:0; align-items:center;
+    min-height:520px; padding:clamp(24px, 4vw, 48px);
+  }
+
+  /* Text block */
+  .tabbed-features__text { position:relative; max-width:100%; color:#fff; z-index:1; }
+  /* CHANGED: use em from section control */
+  .tabbed-features__text-title { font-size: calc(var(--title-em, 1.25) * 1em); font-weight:600; margin-bottom:16px; color: {{ section.settings.text_title_color }}; }
+  /* CHANGED: use em from section control */
+  .tabbed-features__text-description { font-size: calc(var(--desc-em, 1) * 1em); line-height:1.7; color:#000; max-width: var(--desc-max-width, 600px); }
+
+  /* Leader line */
+  .tabbed-features__leader { position:absolute; pointer-events:none; z-index:2; inset:0; }
+  .tabbed-features__leader-box { position:relative; width:100%; height:100%; }
+  .tabbed-features__leader-horizontal,
+  .tabbed-features__leader-vertical { position:absolute; opacity:0; transition:opacity .8s ease-out; }
+  .tabbed-features__leader-horizontal { width:0; height:0; right:0; border-top: var(--leader-width) dashed var(--leader-color); transition:width .8s ease-out, opacity .8s ease-out; }
+  .tabbed-features__leader-vertical   { width:0; height:0; left:0;  border-left: var(--leader-width) dashed var(--leader-color); transition:height .8s ease-out, opacity .8s ease-out; }
+
+  .tabbed-features__leader-box[data-elbow="up_right"] .tabbed-features__leader-horizontal { top:0; right:0; border-bottom: none; border-top: var(--leader-width) dashed var(--leader-color); }
+  .tabbed-features__leader-box[data-elbow="up_right"] .tabbed-features__leader-vertical   { bottom:0; top:auto; }
+  .tabbed-features__leader-box[data-elbow="down_right"] .tabbed-features__leader-horizontal { bottom:0; top:auto; right:0; border-top: none; border-bottom: var(--leader-width) dashed var(--leader-color); }
+  .tabbed-features__leader-box[data-elbow="down_right"] .tabbed-features__leader-vertical   { top:0; bottom:auto; }
+
+  .tabbed-features__leader-dot { position:absolute; width:10px; height:10px; background-color:var(--leader-color); border-radius:50%; opacity:0; transition:opacity .3s ease-out; margin-top: 2px; }
+  .tabbed-features__leader-box[data-elbow="up_right"][data-dot="start"] .tabbed-features__leader-dot { top: calc(var(--leader-width)/2 - 3px); right: -3px; }
+  .tabbed-features__leader-box[data-elbow="up_right"][data-dot="end"]   .tabbed-features__leader-dot { bottom: calc(var(--leader-width)/2 - 3px); left: -3px; }
+  .tabbed-features__leader-box[data-elbow="down_right"][data-dot="start"] .tabbed-features__leader-dot { bottom: calc(var(--leader-width)/2 - 3px); right: -3px; }
+  .tabbed-features__leader-box[data-elbow="down_right"][data-dot="end"]   .tabbed-features__leader-dot { top: calc(var(--leader-width)/2 - 3px); left: -3px; }
+
+  .tabbed-features__panel[aria-hidden="false"] .tabbed-features__leader-horizontal { width:100%; opacity:1; transition-delay:.4s; }
+  .tabbed-features__panel[aria-hidden="false"] .tabbed-features__leader-vertical   { height:100%; opacity:1; transition-delay:.8s; }
+  .tabbed-features__panel[aria-hidden="false"] .tabbed-features__leader-dot        { opacity:1; transition-delay:1.4s; }
+
+  .tabbed-features__panel[aria-hidden="true"] .tabbed-features__leader-horizontal,
+  .tabbed-features__panel[aria-hidden="true"] .tabbed-features__leader-vertical { transition-delay:0s; transition-duration:0s; }
+  .tabbed-features__panel[aria-hidden="true"] .tabbed-features__leader-dot { transition-delay:0s; }
+
+  @media (min-width: 900px) {
+    .tabbed-features__panel-content { padding: clamp(40px, 6vw, 80px); }
+    .tabbed-features__panel:nth-child(odd) .tabbed-features__text { margin-left: 0; }
+    .tabbed-features__panel:nth-child(even) .tabbed-features__text { margin-left: auto; text-align: left; }
+  }
+
+  @media (max-width: 767px) {
+    .tabbed-features__panel {
+      background-image: var(--tab-bg-mobile, var(--tab-bg));
+      min-height: 520px;
+    }
+    .tabbed-features__tabs { gap:4px; }
+    .tabbed-features__tab { padding:10px 18px; font-size:13px; }
+    .tabbed-features__header { margin-bottom:40px; }
+    .tabbed-features__panels { min-height:auto; }
+    .tabbed-features__leader { display:none; }
+
+    /* Bottom-aligned text on mobile */
+    .tabbed-features__panel-content {
+      display:flex; flex-direction:column; justify-content:flex-end; align-items:flex-start;
+      min-height:inherit; padding: 24px; padding-bottom: calc(24px + env(safe-area-inset-bottom));
+      gap: 8px;
+    }
+    .tabbed-features__text-title { margin-bottom: 8px; }
+  }
+
+  .visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+  .tabbed-features__panel.fade-out { animation: fadeOut .3s ease forwards; }
+  .tabbed-features__panel.fade-in  { animation: fadeIn  .3s ease forwards; }
+  @keyframes fadeOut { from { opacity:1; } to { opacity:0; visibility:hidden; } }
+  @keyframes fadeIn  { from { opacity:0; } to { opacity:1; visibility:visible; } }
+</style>
+
+<section class="tabbed-features" data-section-id="{{ section.id }}">
+  <div class="tabbed-features__header">
+    {% if section.settings.badge_text != blank %}<div class="tabbed-features__badge">{{ section.settings.badge_text }}</div>{% endif %}
+    {% if section.settings.heading != blank %}<h2 class="tabbed-features__heading">{{ section.settings.heading }}</h2>{% endif %}
+    {% if section.settings.intro_text != blank %}<p class="tabbed-features__intro">{{ section.settings.intro_text }}</p>{% endif %}
+  </div>
+
+  <div class="tabbed-features__tabs" role="tablist" aria-label="Features">
+    {% for block in section.blocks %}
+      <button
+        class="tabbed-features__tab"
+        role="tab"
+        id="tab-{{ section.id }}-{{ forloop.index }}"
+        aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"
+        aria-controls="panel-{{ section.id }}-{{ forloop.index }}"
+        tabindex="{% if forloop.first %}0{% else %}-1{% endif %}"
+        data-tab-index="{{ forloop.index0 }}"
+      >{{ block.settings.tab_label }}</button>
+    {% endfor %}
+  </div>
+
+  <div class="tabbed-features__panels">
+    {% for block in section.blocks %}
+      <div
+        class="tabbed-features__panel"
+        role="tabpanel"
+        id="panel-{{ section.id }}-{{ forloop.index }}"
+        aria-labelledby="tab-{{ section.id }}-{{ forloop.index }}"
+        aria-hidden="{% if forloop.first %}false{% else %}true{% endif %}"
+        tabindex="0"
+        style="
+          --tab-bg: url('{{ block.settings.image | image_url: width: 2000 }}');
+          {% if block.settings.mobile_image != blank %}
+            --tab-bg-mobile: url('{{ block.settings.mobile_image | image_url: width: 1200 }}');
+          {% endif %}
+        "
+      >
+        <div class="tabbed-features__panel-content">
+          <div class="tabbed-features__text">
+            {% if block.settings.title != blank %}<h3 class="tabbed-features__text-title">{{ block.settings.title }}</h3>{% endif %}
+            {% if block.settings.description != blank %}
+              <p
+                class="tabbed-features__text-description"
+                style="--desc-max-width: {% if block.settings.use_block_desc_width %}{{ block.settings.desc_max_width }}{% else %}{{ section.settings.desc_max_width | default: 600 }}{% endif %}px;"
+              >
+                {{ block.settings.description }}
+              </p>
+            {% endif %}
+          </div>
+
+          <!-- Leader Line -->
+          <div class="tabbed-features__leader">
+            <div class="tabbed-features__leader-box"
+                 data-elbow="{{ block.settings.elbow_direction }}"
+                 data-dot="{{ block.settings.dot_position }}"
+                 style="left: {{ block.settings.line_x_position }}%;
+                        top: {{ block.settings.line_y_position }}%;
+                        width: {{ block.settings.line_width }}%;
+                        height: {{ block.settings.line_height }}px;">
+              <span class="tabbed-features__leader-horizontal"></span>
+              <span class="tabbed-features__leader-vertical"></span>
+              <span class="tabbed-features__leader-dot"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const section = document.querySelector('[data-section-id="{{ section.id }}"]');
+    const tabs = section.querySelectorAll('.tabbed-features__tab');
+    const panels = section.querySelectorAll('.tabbed-features__panel');
+
+    function switchTab(newTab, newPanel) {
+      tabs.forEach(tab => { tab.setAttribute('aria-selected','false'); tab.setAttribute('tabindex','-1'); });
+      newTab.setAttribute('aria-selected','true'); newTab.setAttribute('tabindex','0');
+
+      const current = section.querySelector('.tabbed-features__panel[aria-hidden="false"]');
+      if (current && current !== newPanel) {
+        current.style.opacity = '0';
+        setTimeout(() => {
+          current.setAttribute('aria-hidden','true'); current.style.position='absolute';
+          newPanel.style.position='relative'; newPanel.setAttribute('aria-hidden','false');
+          setTimeout(() => { newPanel.style.opacity='1'; }, 50);
+        }, 300);
+      }
+    }
+
+    tabs.forEach((tab, i) => tab.addEventListener('click', () => switchTab(tab, panels[i])));
+
+    section.querySelector('.tabbed-features__tabs').addEventListener('keydown', (e) => {
+      const currentTab = e.target;
+      if (!currentTab.classList.contains('tabbed-features__tab')) return;
+      let idx = Array.from(tabs).indexOf(currentTab);
+      switch(e.key){
+        case 'ArrowLeft': idx = idx-1 < 0 ? tabs.length-1 : idx-1; break;
+        case 'ArrowRight': idx = (idx+1) % tabs.length; break;
+        case 'Home': idx = 0; break;
+        case 'End': idx = tabs.length-1; break;
+        default: return;
+      }
+      e.preventDefault(); tabs[idx].focus(); tabs[idx].click();
+    });
+  });
+</script>
+
+{% schema %}
+{
+  "name": "Tabbed Features",
+  "settings": [
+    { "type": "text", "id": "badge_text", "label": "Badge Text", "default": "Features & Functions" },
+    { "type": "text", "id": "heading", "label": "Section Heading", "default": "The Countertop System" },
+    { "type": "text", "id": "intro_text", "label": "Introduction Text", "default": "Engineered to purify and make great tasting water, while looking good on your countertop." },
+    { "type": "color", "id": "background_color", "label": "Background Color", "default": "#ffffff" },
+    { "type": "color", "id": "heading_color", "label": "Heading Color", "default": "#1a1a1a" },
+    { "type": "color", "id": "text_title_color", "label": "Feature Title Color", "default": "#ffffff" },
+    { "type": "color", "id": "leader_line_color", "label": "Leader line color", "default": "#666666" },
+    { "type": "range", "id": "leader_line_width", "label": "Leader line thickness (px)", "min": 1, "max": 6, "step": 1, "default": 1 },
+
+    { "type": "range", "id": "max_width", "label": "Content max width (px)", "min": 600, "max": 1600, "step": 50, "default": 1000 },
+    { "type": "range", "id": "desc_max_width", "label": "Paragraph max width (px)", "min": 300, "max": 900, "step": 10, "default": 600 },
+
+    /* UPDATED: one-decimal default to satisfy Shopify */
+    { "type": "range", "id": "title_font_em", "label": "Feature title font size (em)", "min": 0.8, "max": 2.5, "step": 0.1, "default": 1.2 },
+    { "type": "range", "id": "desc_font_em",  "label": "Paragraph font size (em)",     "min": 0.8, "max": 1.5, "step": 0.1, "default": 1.0 },
+
+    { "type": "range", "id": "padding_top", "min": 0, "max": 100, "step": 4, "unit": "px", "label": "Top padding", "default": 60 },
+    { "type": "range", "id": "padding_bottom", "min": 0, "max": 100, "step": 4, "unit": "px", "label": "Bottom padding", "default": 60 }
+  ],
+  "blocks": [
+    {
+      "type": "tab",
+      "name": "Feature Tab",
+      "limit": 5,
+      "settings": [
+        { "type": "text", "id": "tab_label", "label": "Tab Label", "default": "Stainless Steel" },
+        { "type": "text", "id": "title", "label": "Feature Title", "default": "Medical Grade Stainless Steel" },
+        { "type": "textarea", "id": "description", "label": "Feature Description", "default": "We use stainless steel instead of cheaper, and potentially harmful, plastic materials." },
+
+        { "type": "image_picker", "id": "image", "label": "Background Image (desktop/tablet)" },
+        { "type": "image_picker", "id": "mobile_image", "label": "Background Image (mobile)", "info": "Optional. Uses desktop image if left blank." },
+
+        { "type": "header", "content": "Leader Line Settings" },
+        { "type": "range", "id": "line_x_position", "label": "Horizontal Start Position (%)", "min": 0, "max": 100, "step": 1, "default": 35 },
+        { "type": "range", "id": "line_y_position", "label": "Vertical Start Position (%)", "min": 0, "max": 100, "step": 1, "default": 45 },
+        { "type": "range", "id": "line_width", "label": "Line Width (%)", "min": 5, "max": 75, "step": 1, "default": 25 },
+        { "type": "range", "id": "line_height", "label": "Line Height (px)", "min": 20, "max": 200, "step": 5, "default": 80 },
+
+        { "type": "select", "id": "dot_position", "label": "Dot position",
+          "options": [
+            { "label": "Start (end of horizontal)", "value": "start" },
+            { "label": "End (end of vertical)", "value": "end" }
+          ],
+          "default": "start"
+        },
+
+        { "type": "select", "id": "elbow_direction", "label": "Elbow direction",
+          "options": [
+            { "label": "Up → Right", "value": "up_right" },
+            { "label": "Down → Right (mirrored)", "value": "down_right" }
+          ],
+          "default": "up_right"
+        },
+
+        { "type": "checkbox", "id": "use_block_desc_width", "label": "Override paragraph width for this tab", "default": false },
+        { "type": "range", "id": "desc_max_width", "label": "Override: Paragraph max width (px)", "min": 300, "max": 900, "step": 10, "default": 600 }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Tabbed Features",
+      "blocks": [
+        {
+          "type": "tab",
+          "settings": {
+            "tab_label": "Stainless Steel",
+            "title": "Medical Grade Stainless Steel",
+            "description": "We use stainless steel instead of cheaper, and potentially harmful, plastic materials.",
+            "line_x_position": 35, "line_y_position": 45, "line_width": 25, "line_height": 80,
+            "dot_position": "start", "elbow_direction": "up_right",
+            "use_block_desc_width": false, "desc_max_width": 600
+          }
+        },
+        {
+          "type": "tab",
+          "settings": {
+            "tab_label": "No Installation",
+            "title": "Ready to use",
+            "description": "Our system is ready to use out of the box, just fill it up. No installation, electricity, plumbing, or handyman needed.",
+            "line_x_position": 40, "line_y_position": 45, "line_width": 25, "line_height": 80,
+            "dot_position": "start", "elbow_direction": "down_right",
+            "use_block_desc_width": false, "desc_max_width": 600
+          }
+        },
+        {
+          "type": "tab",
+          "settings": {
+            "tab_label": "Performance Indicator",
+            "title": "Performance Indicator System",
+            "description": "Gives you feedback to know when the filter needs to be changed and when to add water.",
+            "line_x_position": 35, "line_y_position": 40, "line_width": 25, "line_height": 100,
+            "dot_position": "end", "elbow_direction": "up_right",
+            "use_block_desc_width": false, "desc_max_width": 600
+          }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}
